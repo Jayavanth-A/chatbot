@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jayavanth | Data Science & AI Portfolio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=JetBrains+Mono:wght@300&display=swap" rel="stylesheet">
+    
+    <style>
+        body { margin: 0; background-color: #020617; color: white; overflow-x: hidden; font-family: 'Inter', sans-serif; }
+        canvas { position: fixed; top: 0; left: 0; z-index: -1; pointer-events: none; }
+        
+        #content-page {
+            position: fixed; top: 100%; left: 0; width: 100%; height: 100%;
+            background: rgba(2, 6, 23, 0.98); backdrop-filter: blur(30px);
+            z-index: 2000; overflow-y: auto; padding: 80px 5% 60px;
+            transition: top 0.7s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        #content-page.active { top: 0; }
+        .close-btn { 
+            position: fixed; top: 20px; right: 20px; cursor: pointer; 
+            font-size: 0.7rem; letter-spacing: 0.3em; color: #3b82f6; 
+            z-index: 2100; font-weight: bold; padding: 8px 16px;
+            border: 1px solid #3b82f6; background: rgba(2, 6, 23, 0.9);
+        }
+
+        #cert-modal {
+            position: fixed; inset: 0; z-index: 3000; display: none;
+            align-items: center; justify-content: center; background: rgba(2, 6, 23, 0.95);
+            backdrop-filter: blur(20px);
+        }
+        #cert-modal.active { display: flex; animation: modalFadeIn 0.4s forwards; }
+        
+        #cert-img-wrapper {
+            max-width: 90%; max-height: 90%; overflow: auto; border-radius: 8px;
+            scrollbar-width: thin; scrollbar-color: #3b82f6 #020617;
+        }
+        #cert-img-wrapper::-webkit-scrollbar { width: 8px; }
+        #cert-img-wrapper::-webkit-scrollbar-track { background: #020617; }
+        #cert-img-wrapper::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 10px; }
+
+        #cert-img-container { 
+            transform: scale(0.3) rotateY(30deg) rotateX(15deg); opacity: 0;
+            transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 50px 100px rgba(0,0,0,0.8);
+        }
+        #cert-modal.active #cert-img-container { transform: scale(1) rotateY(0deg) rotateX(0deg); opacity: 1; }
+
+        .download-btn {
+            position: fixed; top: 20px; right: 120px; cursor: pointer; 
+            font-size: 0.7rem; letter-spacing: 0.2em; color: white; border: 1px solid white;
+            padding: 8px 16px; font-weight: bold; text-transform: uppercase; z-index: 3100;
+            background: rgba(2, 6, 23, 0.9);
+        }
+
+        @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* RESPONSIVE HERO */
+        .main-hero-container {
+            position: fixed;
+            top: 50%;
+            left: 5%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+            max-width: 45%;
+        }
+        
+        @media (max-width: 1024px) {
+            .main-hero-container {
+                left: 50%;
+                transform: translate(-50%, -50%);
+                max-width: 90%;
+                align-items: center;
+            }
+        }
+
+        .sliding-hero-group {
+            display: flex; flex-direction: column; align-items: flex-start; opacity: 0;
+            animation: heroSlideIn 1.8s cubic-bezier(0.16, 1, 0.3, 1) 0.5s forwards;
+        }
+        
+        @media (max-width: 1024px) {
+            .sliding-hero-group { align-items: center; }
+        }
+
+        .profile-photo-hero {
+            width: min(350px, 80vw);
+            height: auto;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 50px rgba(59, 130, 246, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .sliding-word {
+            white-space: nowrap;
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -0.05em;
+            background: linear-gradient(180deg, #fff 0%, #3b82f6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 0.9;
+        }
+
+        .subtitle-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(0.6rem, 1.5vw, 0.85rem);
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            color: #3b82f6;
+            margin-top: 12px;
+            white-space: nowrap;
+            opacity: 0.9;
+        }
+
+        @keyframes heroSlideIn { 
+            0% { transform: translateX(-150vw); opacity: 0; } 
+            100% { transform: translateX(0); opacity: 1; } 
+        }
+
+        /* RESPONSIVE MENU */
+        .menu-steps {
+            position: fixed;
+            top: 100px;
+            right: 5%;
+            display: flex;
+            flex-direction: column;
+            gap: clamp(30px, 5vh, 60px);
+            align-items: flex-end;
+            z-index: 1000;
+        }
+
+        @media (max-width: 1024px) {
+            .menu-steps {
+                top: auto;
+                bottom: 50px;
+                right: 50%;
+                transform: translateX(50%);
+                flex-direction: row;
+                gap: 20px;
+                align-items: center;
+                justify-content: center;
+                width: 90%;
+            }
+        }
+
+        .step-wrapper { opacity: 0; pointer-events: auto; }
+
+        .step-item {
+            position: relative;
+            font-size: clamp(1.2rem, 3vw, 2.8rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            color: rgba(59, 130, 246, 0.4);
+            cursor: pointer;
+            display: inline-block;
+            padding-bottom: 8px;
+            transition: color 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .step-item::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 0;
+            height: 4px;
+            background: #fbbf24;
+            box-shadow: 0 0 15px #fbbf24, 0 0 30px #f59e0b;
+            transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .step-item:hover { color: #fbbf24 !important; }
+        .step-item:hover::after { width: 100%; }
+
+        @keyframes slideInRight { 
+            from { transform: translateX(100px); opacity: 0; } 
+            to { transform: translateX(0); opacity: 1; } 
+        }
+
+        .sw-1 { animation: slideInRight 0.8s ease-out 1.2s forwards; }
+        .sw-2 { animation: slideInRight 0.8s ease-out 1.4s forwards; }
+        .sw-3 { animation: slideInRight 0.8s ease-out 1.6s forwards; }
+        .sw-4 { animation: slideInRight 0.8s ease-out 1.8s forwards; }
+
+        @media (max-width: 1024px) {
+            .sw-2, .sw-3, .sw-4 { margin-right: 0 !important; }
+        }
+
+        .profile-img-inner { width: 280px; border-radius: 12px; border: 1px solid rgba(59, 130, 246, 0.5); max-width: 100%; }
+        .accent-box { 
+            background: rgba(59, 130, 246, 0.05); 
+            border: 1px solid rgba(59, 130, 246, 0.2); 
+            padding: 20px; 
+            border-radius: 8px; 
+            transition: 0.3s; 
+            cursor: pointer; 
+        }
+        .accent-box:hover { 
+            border-color: #3b82f6; 
+            background: rgba(59, 130, 246, 0.1); 
+            transform: translateY(-5px); 
+        }
+        .github-icon { width: 24px; height: 24px; filter: invert(1); opacity: 0.6; }
+
+        @media (max-width: 640px) {
+            #content-page { padding: 60px 20px 120px; }
+            .menu-steps { 
+                flex-wrap: wrap; 
+                gap: 15px;
+                bottom: 30px;
+            }
+            .step-item { font-size: 1rem; }
+        }
+        /* ================= CHATBOT ================= */
+
+#chatbot-btn {
+    position: fixed;
+    bottom: 200px;
+    left: 500px;
+    width: 65px;
+    height: 65px;
+    background: linear-gradient(135deg, #322b8e, #322b8e);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    cursor: pointer;
+    z-index: 5000;
+    animation: float 3s ease-in-out infinite, glow 2s infinite alternate;
+}
+
+@keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+}
+
+@keyframes glow {
+    from { box-shadow: 0 0 10px #f97316; }
+    to { box-shadow: 0 0 40px #f97316, 0 0 80px #ea580c; }
+}
+
+#chatbox {
+    position: fixed;
+    bottom: 200px;
+    left: 600px;
+    width: 340px;
+    height: 460px;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(25px);
+    border: 1px solid rgba(249, 115, 22, 0.4);
+    border-radius: 16px;
+    display: none;
+    flex-direction: column;
+    z-index: 5000;
+}
+
+#chat-header {
+    padding: 14px;
+    background: rgba(249,115,22,0.2);
+    display: flex;
+    justify-content: space-between;
+}
+
+.ai-avatar {
+    width: 30px;
+    height: 30px;
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    border-radius: 50%;
+}
+
+#chat-messages {
+    flex: 1;
+    padding: 12px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.message {
+    padding: 10px;
+    margin: 6px 0;
+    border-radius: 10px;
+    max-width: 75%;
+}
+
+.user {
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    color: black;
+    align-self: flex-end;
+}
+
+.bot {
+    background: rgba(30,41,59,0.8);
+}
+
+#chat-input {
+    display: flex;
+    border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+#chat-input input {
+    flex: 1;
+    padding: 12px;
+    background: transparent;
+    border: none;
+    color: white;
+}
+
+#chat-input button {
+    background: #f97316;
+    border: none;
+    padding: 12px;
+}
+
+#typing-indicator {
+    display: none;
+    font-size: 12px;
+    padding: 5px;
+    color: #f97316;
+}
+    </style>
+</head>
+<body>
+
+    <script>
+        let scene, camera, renderer, particles;
+        let mouseX = 0, mouseY = 0, isMoving = false;
+
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+            camera.position.z = 5;
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+            
+            const geo = new THREE.BufferGeometry();
+            const points = [];
+            for(let i=0; i<6500; i++) {
+                points.push(
+                    (Math.random()-0.5)*20, 
+                    (Math.random()-0.5)*20, 
+                    (Math.random()-0.5)*15
+                );
+            }
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+            
+            particles = new THREE.Points(
+                geo, 
+                new THREE.PointsMaterial({ 
+                    color: 0xffffff, 
+                    size: 0.015, 
+                    transparent: true, 
+                    opacity: 0.5 
+                })
+            );
+            
+            scene.add(particles);
+            
+            document.addEventListener('mousemove', (e) => {
+                isMoving = true;
+                mouseX = (e.clientX - window.innerWidth/2) * 0.0007;
+                mouseY = (e.clientY - window.innerHeight/2) * 0.0007;
+                clearTimeout(window.idleT);
+                window.idleT = setTimeout(() => isMoving = false, 2000);
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if(isMoving) {
+                particles.rotation.y += 0.05 * (mouseX - particles.rotation.y);
+                particles.rotation.x += 0.05 * (mouseY - particles.rotation.x);
+            } else {
+                particles.rotation.y += 0.001;
+                particles.rotation.x += 0.0005;
+            }
+            renderer.render(scene, camera);
+        }
+
+        init(); 
+        animate();
+
+        const resumeData = {
+            about: `
+                <div class="flex flex-col lg:flex-row gap-16 items-start">
+                    <div class="shrink-0 mx-auto lg:mx-0">
+                        <img src="1.png" class="profile-img-inner" alt="Jayavanth">
+                        <div class="mt-8 space-y-2 text-sm tracking-wide">
+                            <p class="text-blue-400 font-bold uppercase tracking-widest">Contact Information</p>
+                            <p class="text-gray-300">jayawanthappikatla@gmail.com</p>
+                            <p class="text-gray-300">+91 9346573380</p>
+                            <p class="text-gray-300">Tenali, AP, India</p>
+                        </div>
+                    </div>
+                    <div class="flex-1">
+                        <h1 class="text-4xl md:text-6xl font-black mb-8 text-blue-500 uppercase tracking-tighter">About Me</h1>
+                        <p class="text-lg md:text-xl text-gray-200 leading-relaxed mb-8 italic">"Blending artistry with technical innovation to solve real-world problems through Data Science and AI Automation."</p>
+                        <p class="text-base md:text-lg text-gray-400 leading-loose mb-10">As a Computer Science specialist at Vignan University, I am deeply passionate about data science and the creation of intelligent, next-generation digital solutions.</p>
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="accent-box"><h4 class="text-blue-400 font-bold text-xs uppercase mb-2">B.Tech - CS</h4><p class="text-white">Vignan University | CGPA: 8.2</p></div>
+                            <div class="accent-box"><h4 class="text-blue-400 font-bold text-xs uppercase mb-2">Intermediate</h4><p class="text-white">Narayana College | Score: 928</p></div>
+                            <div class="accent-box md:col-span-2 flex flex-col md:flex-row justify-between items-start md:items-center border-blue-500/50">
+                                <div><h4 class="text-blue-400 font-bold text-xs uppercase mb-2">10th Class</h4><p class="text-white">Montessori High School</p></div>
+                                <p class="text-blue-400 text-2xl md:text-3xl font-black mt-2 md:mt-0">10.0 CGPA</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>`,
+            projects: `
+                <h1 class="text-4xl md:text-6xl font-black mb-10 text-blue-500 uppercase tracking-tighter">Projects</h1>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="accent-box border-l-4 border-l-blue-500 flex flex-col justify-between" onclick="window.open('https://github.com/Jay79953/Askiff_Main_Logic.git', '_blank')">
+                        <div><h3 class="text-xl md:text-2xl font-bold mb-2">Askify: Smart AI Assistant</h3><p class="text-gray-400 text-sm mb-4">Commercial success around 8k+ earned by AI Assistant.</p></div>
+                        <img src="https://cdn-icons-png.flaticon.com/512/25/25231.png" class="github-icon self-end">
+                    </div>
+                    <div class="accent-box border-l-4 border-l-blue-500 flex flex-col justify-between" onclick="window.open('https://github.com/Jay79953/Price_Tracker.git', '_blank')">
+                        <div><h3 class="text-xl md:text-2xl font-bold mb-2">Amazon Price Tracker</h3><p class="text-gray-400 text-sm mb-4">AWS automation with real-time Twilio alerts.</p></div>
+                        <img src="https://cdn-icons-png.flaticon.com/512/25/25231.png" class="github-icon self-end">
+                    </div>
+                    <div class="accent-box border-l-4 border-l-blue-500 flex flex-col justify-between" onclick="window.open('https://github.com/Jay79953/CodeChef-Rating-Tracker-Chrome-Extension.git', '_blank')">
+                        <div><h3 class="text-xl md:text-2xl font-bold mb-2">CodeChef Rating Tracker</h3><p class="text-gray-400 text-sm mb-4">Chrome extension using parallel processing to reduce user data fetch time by 60%.</p></div>
+                        <img src="https://cdn-icons-png.flaticon.com/512/25/25231.png" class="github-icon self-end">
+                    </div>
+                    <div class="accent-box border-l-4 border-l-blue-500 flex flex-col justify-between" onclick="window.open('https://github.com/Jay79953/Secure_Attendance_App.git', '_blank')">
+                        <div><h3 class="text-xl md:text-2xl font-bold mb-2">VeriAttend Pro</h3><p class="text-gray-400 text-sm mb-4">Achieved 95% face recognition accuracy using Deep Learning and Geofencing within a 10m radius.</p></div>
+                        <img src="https://cdn-icons-png.flaticon.com/512/25/25231.png" class="github-icon self-end">
+                    </div>
+                </div>`,
+            certs: `
+                <h1 class="text-4xl md:text-6xl font-black mb-10 text-blue-500 uppercase tracking-tighter">Certifications</h1>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div class="p-6 accent-box border-l-4 border-l-yellow-500" onclick="showCert('image_0da3c1.png')">
+                        <div class="flex justify-between items-start">
+                            <b class="text-sm md:text-base">The Data Science Course 2025</b>
+                            <span class="text-[10px] bg-blue-900/30 px-2 py-1 rounded text-blue-300">UDEMY</span>
+                        </div>
+                        <p class="text-blue-400 text-xs mt-1">Complete Data Science Bootcamp</p>
+                        <p class="text-gray-500 text-[10px] mt-2 font-mono break-all">ID: UC-7a1c4998-6f73-40de-9954-495c2aacdb88</p>
+                    </div>
+
+                    <div class="p-6 accent-box border-l-4 border-l-yellow-500" onclick="showCert('Screenshot 2025-10-30 204807.jpg')">
+                        <div class="flex justify-between items-start">
+                            <b class="text-sm md:text-base">Oracle Cloud Infrastructure 2025</b>
+                            <span class="text-[10px] bg-blue-900/30 px-2 py-1 rounded text-blue-300">ORACLE</span>
+                        </div>
+                        <p class="text-blue-400 text-xs mt-1">Certified Data Science Professional</p>
+                        <p class="text-gray-500 text-[10px] mt-2 font-mono">Professional Certification</p>
+                    </div>
+
+                    <div class="p-6 accent-box border-l-4 border-l-yellow-500" onclick="showCert('Forage.jpg')">
+                        <div class="flex justify-between items-start">
+                            <b class="text-sm md:text-base">British Airways Simulation</b>
+                            <span class="text-[10px] bg-blue-900/30 px-2 py-1 rounded text-blue-300">FORAGE</span>
+                        </div>
+                        <p class="text-blue-400 text-xs mt-1">Data Science Experience</p>
+                        <p class="text-gray-500 text-[10px] mt-2 font-mono">February 7th, 2025</p>
+                    </div>
+
+                    <div class="p-6 accent-box border-l-4 border-l-yellow-500" onclick="showCert('Accenture.jpg')">
+                        <div class="flex justify-between items-start">
+                            <b class="text-sm md:text-base">Accenture Simulation</b>
+                            <span class="text-[10px] bg-blue-900/30 px-2 py-1 rounded text-blue-300">FORAGE</span>
+                        </div>
+                        <p class="text-blue-400 text-xs mt-1">Data Analytics & Visualization</p>
+                        <p class="text-gray-500 text-[10px] mt-2 font-mono">December 20th, 2024</p>
+                    </div>
+                </div>`,
+            automations: `
+                <h1 class="text-4xl md:text-6xl font-black mb-6 text-blue-500 uppercase tracking-tighter">Special Automations</h1>
+                <p class="text-gray-400 text-lg md:text-xl">Custom AI lab deployments pending update.</p>
+                <div class="mt-10 w-full h-1 bg-blue-900/20 rounded-full overflow-hidden"><div class="h-full bg-blue-500 animate-pulse" style="width: 30%"></div></div>`
+        };
+
+        function openPage(section) {
+            document.getElementById('page-inner-content').innerHTML = resumeData[section];
+            document.getElementById('content-page').classList.add('active');
+        }
+
+        function closePage() { 
+            document.getElementById('content-page').classList.remove('active'); 
+        }
+
+        let currentCertPath = "";
+
+        function showCert(imgSrc) {
+            currentCertPath = imgSrc;
+            const modal = document.getElementById('cert-modal');
+            const img = document.getElementById('modal-img');
+            img.src = imgSrc;
+            modal.classList.add('active');
+        }
+
+        function closeCert() { 
+            document.getElementById('cert-modal').classList.remove('active'); 
+        }
+
+        function downloadCert() {
+            if(!currentCertPath) return;
+            const link = document.createElement('a');
+            link.href = currentCertPath;
+            link.download = currentCertPath;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        /* ================= CHATBOT ================= */
+
+function toggleChat(){
+    const chat = document.getElementById("chatbox");
+    chat.style.display = chat.style.display==="flex"?"none":"flex";
+}
+
+function addMessage(text,type){
+    const box = document.getElementById("chat-messages");
+    const msg = document.createElement("div");
+    msg.classList.add("message",type);
+    msg.innerText = text;
+    box.appendChild(msg);
+    box.scrollTop = box.scrollHeight;
+}
+
+async function sendMessage(){
+    const input = document.getElementById("user-input");
+    const text = input.value.trim();
+
+    if(!text) return;
+
+    addMessage(text,"user");
+    input.value="";
+
+    document.getElementById("typing-indicator").style.display="block";
+
+    try{
+        const res = await fetch("http://localhost:8000/chat",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({message:text})
+        });
+
+        const data = await res.json();
+
+        document.getElementById("typing-indicator").style.display="none";
+        addMessage(data.response,"bot");
+
+    }catch{
+        document.getElementById("typing-indicator").style.display="none";
+        addMessage("Server error ⚠️","bot");
+    }
+}
+
+/* ENTER KEY SUPPORT */
+document.addEventListener("keydown",(e)=>{
+    if(e.key==="Enter") sendMessage();
+});
+    </script>
+
+    <div class="main-hero-container">
+        <div class="sliding-hero-group">
+            <img src="1.png" alt="Jayavanth" class="profile-photo-hero">
+            <h1 class="sliding-word">Jayavanth</h1>
+            <span class="subtitle-label">Data Science & AI Automation</span>
+        </div>
+    </div>
+
+    <div class="menu-steps">
+        <div class="step-wrapper sw-1"><div class="step-item" onclick="openPage('about')">About me</div></div>
+        <div class="step-wrapper sw-2"><div class="step-item" onclick="openPage('projects')">Projects</div></div>
+        <div class="step-wrapper sw-3"><div class="step-item" onclick="openPage('certs')">Certifications</div></div>
+        <div class="step-wrapper sw-4"><div class="step-item" onclick="openPage('automations')">Automations</div></div>
+    </div>
+
+    <div id="content-page">
+        <div class="close-btn" onclick="closePage()">CLOSE</div>
+        <div id="page-inner-content"></div>
+    </div>
+
+    <div id="cert-modal">
+        <div class="download-btn" onclick="downloadCert()">Download</div>
+        <div class="close-btn" onclick="closeCert()">CLOSE</div>
+        
+        <div id="cert-img-wrapper">
+            <div id="cert-img-container">
+                <img id="modal-img" src="" class="w-full h-auto shadow-2xl border border-blue-500/30">
+            </div>
+        </div>
+    </div>
+<!-- ================= CHATBOT ================= -->
+
+<div id="chatbot-btn" onclick="toggleChat()">🤖</div>
+
+<div id="chatbox">
+    <div id="chat-header">
+        <div style="display:flex;gap:10px;align-items:center;">
+            <div class="ai-avatar"></div>
+            <span>Jay Assistant</span>
+        </div>
+        <button onclick="toggleChat()">✕</button>
+    </div>
+
+    <div id="chat-messages"></div>
+    <div id="typing-indicator">Typing...</div>
+
+    <div id="chat-input">
+        <input id="user-input" placeholder="Ask something..." />
+        <button onclick="sendMessage()">➤</button>
+    </div>
+</div>
+</body>
+</html>
